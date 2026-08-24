@@ -1,0 +1,169 @@
+[
+    {
+        "id": "0ccbeca80873130d",
+        "type": "tab",
+        "label": "Flow 3",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "f169f73d2889cd3c",
+        "type": "inject",
+        "z": "0ccbeca80873130d",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "60",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 130,
+        "y": 160,
+        "wires": [
+            [
+                "d4be601a8f65b0e4"
+            ]
+        ]
+    },
+    {
+        "id": "d4be601a8f65b0e4",
+        "type": "function",
+        "z": "0ccbeca80873130d",
+        "name": "Set API Params",
+        "func": "\nlet endTs = Date.now();\nlet startTs = endTs - (24 * 60 * 60 * 1000); \n\n// تنظیم آدرس API\nlet deviceId = \"ae1dac70-652d-11f1-bb63-fbceedd931fe\"; \nmsg.url = `http://192.168.131.128:8080/api/plugins/telemetry/DEVICE/${deviceId}/values/timeseries?keys=temperature&startTs=${startTs}&endTs=${endTs}`;\n\n// توکن ورود به API (نیاز به نام کاربری ادمین دارد، اما برای تست لوکال تنظیمات هدر را اضافه می‌کنیم)\nmsg.headers = {\n    \"Accept\": \"application/json\",\n    \"X-Authorization\": \"Bearer eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJ0ZW5hbnRAdGhpbmdzYm9hcmQub3JnIiwidXNlcklkIjoiZmZmMzY4ZDAtNjUyYS0xMWYxLTk0Y2YtNWI0Nzc1NDA5ZGY3Iiwic2NvcGVzIjpbIlRFTkFOVF9BRE1JTiJdLCJzZXNzaW9uSWQiOiIwN2FhMjlkMy0yMGQ1LTQ1Y2MtOTRlOC1hMTA1NjUyNDU0NjUiLCJleHAiOjE3ODExNTYxNDksImlzcyI6InRoaW5nc2JvYXJkLmlvIiwiaWF0IjoxNzgxMTQ3MTQ5LCJlbmFibGVkIjp0cnVlLCJpc1B1YmxpYyI6ZmFsc2UsInRlbmFudElkIjoiZmY2MGVjZDAtNjUyYS0xMWYxLTk0Y2YtNWI0Nzc1NDA5ZGY3IiwiY3VzdG9tZXJJZCI6IjEzODE0MDAwLTFkZDItMTFiMi04MDgwLTgwODA4MDgwODA4MCJ9.TMJT9HCUAcbstOMyIL0FOPo6aogZSVMIaXd6FVWf0OFRR1Zs0c7gFU6bkz0_XGi7fzy13TNYhIbHikQRY_lQ6g\" // اگر تینگزبورد ارور داد، از روش جایگزین پایین استفاده کن\n};\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 440,
+        "y": 160,
+        "wires": [
+            [
+                "eb64c6d6de1eca13"
+            ]
+        ]
+    },
+    {
+        "id": "eb64c6d6de1eca13",
+        "type": "http request",
+        "z": "0ccbeca80873130d",
+        "name": "",
+        "method": "GET",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 190,
+        "y": 300,
+        "wires": [
+            [
+                "86eeff228b32a435",
+                "5fd9466ee4ac7aec"
+            ]
+        ]
+    },
+    {
+        "id": "86eeff228b32a435",
+        "type": "function",
+        "z": "0ccbeca80873130d",
+        "name": "Math Analytics",
+        "func": "// دریافت آرایه دما از خروجی API\nlet telemetryData = msg.payload.temperature;\n\nif (!telemetryData || telemetryData.length === 0) {\n    return null; // اگر دیتایی نبود متوقف شو\n}\n\n// استخراج فقط اعداد دما\nlet temps = telemetryData.map(item => parseFloat(item.value));\n\n// محاسبه بیشینه و کمینه\nlet maxTemp = Math.max(...temps);\nlet minTemp = Math.min(...temps);\n\n// محاسبه میانگین\nlet sum = temps.reduce((a, b) => a + b, 0);\nlet avgTemp = (sum / temps.length).toFixed(2);\n\n// محاسبه صدک 95 (P95)\ntemps.sort((a, b) => a - b); // مرتب‌سازی از کوچک به بزرگ\nlet p95Index = Math.floor(0.95 * temps.length);\nlet p95Temp = temps[p95Index];\n\n// محاسبه اختلاف (بیشینه منهای کمینه در این بازه)\nlet difference = (maxTemp - minTemp).toFixed(2);\n\n// ساخت JSON نهایی برای ارسال به Analytics_Engine\nmsg.payload = {\n    \"temp_max\": maxTemp,\n    \"temp_min\": minTemp,\n    \"temp_avg\": Number(avgTemp),\n    \"temp_p95\": p95Temp,\n    \"temp_difference\": Number(difference)\n};\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 420,
+        "y": 300,
+        "wires": [
+            [
+                "97839a3d654ccd70"
+            ]
+        ]
+    },
+    {
+        "id": "97839a3d654ccd70",
+        "type": "mqtt out",
+        "z": "0ccbeca80873130d",
+        "name": "",
+        "topic": "v1/devices/me/telemetry",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "06b781f9bf03dc7a",
+        "x": 450,
+        "y": 440,
+        "wires": []
+    },
+    {
+        "id": "5fd9466ee4ac7aec",
+        "type": "debug",
+        "z": "0ccbeca80873130d",
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 180,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "06b781f9bf03dc7a",
+        "type": "mqtt-broker",
+        "name": "ThingsBoard Analytics",
+        "broker": "192.168.131.128",
+        "port": 1883,
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    }
+]

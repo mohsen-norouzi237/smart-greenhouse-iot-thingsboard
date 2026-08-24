@@ -1,0 +1,27 @@
+{
+  "format": "velxio-project",
+  "version": 1,
+  "exportedAt": "2026-06-11T04:57:42.365Z",
+  "boards": [
+    {
+      "id": "esp32",
+      "boardKind": "esp32",
+      "x": 130,
+      "y": 57,
+      "activeFileGroupId": "group-esp32",
+      "languageMode": "arduino",
+      "serialBaudRate": 0
+    }
+  ],
+  "fileGroups": {
+    "group-esp32": [
+      {
+        "name": "sketch.ino",
+        "content": "#include <WiFi.h>\n#include <PubSubClient.h>\n\n// تنظیمات وای‌فای شبیه‌ساز\nconst char* ssid = \"Wokwi-GUEST\"; \nconst char* password = \"\";\n\n// تنظیمات بروکر عمومی\nconst char* mqtt_server = \"broker.hivemq.com\";\nconst char* mqtt_topic = \"greenhouse/mohsen/zone1\"; \n\nWiFiClient espClient;\nPubSubClient client(espClient);\n\nvoid setup() {\n  delay(1000); // تاخیر برای لود شدن پورت سریال شبیه‌ساز\n  Serial.begin(115200);\n  WiFi.begin(ssid, password);\n  while (WiFi.status() != WL_CONNECTED) {\n    delay(500);\n    Serial.print(\".\");\n  }\n  Serial.println(\"\\nWiFi Connected!\");\n  client.setServer(mqtt_server, 1883);\n}\n\nvoid reconnect() {\n  while (!client.connected()) {\n    if (client.connect(\"Velxio_Mohsen_Zone1\")) { \n      Serial.println(\"Connected to HiveMQ!\");\n    } else {\n      delay(5000);\n    }\n  }\n}\n\nvoid loop() {\n  if (!client.connected()) {\n    reconnect();\n  }\n  client.loop();\n\n  float temp = random(0, 100); \n  float hum = random(40, 80);   \n\n  String payload = \"{\\\"temperature\\\": \" + String(temp) + \", \\\"humidity\\\": \" + String(hum) + \"}\";\n  \n  Serial.print(\"Sending: \");\n  Serial.println(payload);\n  \n  client.publish(mqtt_topic, payload.c_str());\n  \n  delay(5000); // ارسال دیتا هر ۵ ثانیه\n}"
+      }
+    ]
+  },
+  "components": [],
+  "wires": [],
+  "activeBoardId": "esp32"
+}
